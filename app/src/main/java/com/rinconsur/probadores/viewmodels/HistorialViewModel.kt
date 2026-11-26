@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rinconsur.probadores.repository.data.AppDatabase
 import com.rinconsur.probadores.repository.models.RegistroConProbador
+import com.rinconsur.probadores.repository.models.RegistroUso
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -16,4 +19,8 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
 
     val registros: StateFlow<List<RegistroConProbador>> = dao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun eliminar(registro: RegistroUso) {
+        viewModelScope.launch(Dispatchers.IO) { dao.delete(registro) }
+    }
 }

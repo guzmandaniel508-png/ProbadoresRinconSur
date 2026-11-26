@@ -75,4 +75,10 @@ object Validaciones {
         val n = valor.trim().toIntOrNull() ?: return "Solo números enteros"
         return if (n !in 1..120) "Debe ser entre 1 y 120 minutos" else null
     }
+
+    fun validarDuracionMin(valor: String): String? {
+        if (valor.isBlank()) return "Ingrese la duración en minutos"
+        val n = valor.trim().toIntOrNull() ?: return "Solo números enteros"
+        return if (n !in 1..240) "Debe ser entre 1 y 240 minutos" else null
+    }
 }
