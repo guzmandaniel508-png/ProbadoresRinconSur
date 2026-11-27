@@ -35,4 +35,8 @@ class ValidacionesTest {
 
     @Test fun limite_valido() = assertNull(Validaciones.validarLimiteMinutos("15"))
     @Test fun limite_fuera_de_rango() = assertNotNull(Validaciones.validarLimiteMinutos("500"))
+
+    @Test fun duracion_valida() = assertNull(Validaciones.validarDuracionMin("12"))
+    @Test fun duracion_cero_es_invalida() = assertNotNull(Validaciones.validarDuracionMin("0"))
+    @Test fun duracion_vacia_es_invalida() = assertNotNull(Validaciones.validarDuracionMin(""))
 }

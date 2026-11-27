@@ -52,6 +52,7 @@ import com.rinconsur.probadores.view.ui.PersonalFormScreen
 import com.rinconsur.probadores.view.ui.PersonalListScreen
 import com.rinconsur.probadores.view.ui.ProbadorFormScreen
 import com.rinconsur.probadores.view.ui.ProbadorListScreen
+import com.rinconsur.probadores.view.ui.RegistroFormScreen
 import com.rinconsur.probadores.view.utils.navEnterTransition
 import com.rinconsur.probadores.view.utils.navExitTransition
 import com.rinconsur.probadores.view.utils.navPopEnterTransition
@@ -70,12 +71,14 @@ object Routes {
     const val INCIDENCIAS = "incidencias"
     const val INCIDENCIA_FORM = "incidencia_form?id={id}&probadorId={probadorId}"
     const val HISTORIAL = "historial"
+    const val HISTORIAL_FORM = "historial_form?id={id}"
     const val PERSONAL = "personal"
     const val PERSONAL_FORM = "personal_form?id={id}"
     const val CONFIG = "configuracion"
 
     fun probadorForm(id: Int = 0) = "probador_form?id=$id"
     fun incidenciaForm(id: Int = 0, probadorId: Int = 0) = "incidencia_form?id=$id&probadorId=$probadorId"
+    fun historialForm(id: Int = 0) = "historial_form?id=$id"
     fun personalForm(id: Int = 0) = "personal_form?id=$id"
 }
 
@@ -98,6 +101,7 @@ private fun titleFor(route: String?): String = when (route) {
     Routes.INCIDENCIAS -> "Incidencias"
     Routes.INCIDENCIA_FORM -> "Incidencia"
     Routes.HISTORIAL -> "Historial de uso"
+    Routes.HISTORIAL_FORM -> "Registro de uso"
     Routes.PERSONAL -> "Personal"
     Routes.PERSONAL_FORM -> "Personal"
     Routes.CONFIG -> "Configuración"
@@ -286,7 +290,16 @@ private fun AppNavHost(
             )
         }
         composable(Routes.HISTORIAL) {
-            HistorialScreen()
+            HistorialScreen(
+                onAdd = { navController.navigate(Routes.historialForm()) },
+                onEdit = { id -> navController.navigate(Routes.historialForm(id)) }
+            )
+        }
+        composable(Routes.HISTORIAL_FORM, arguments = listOf(idArg)) { entry ->
+            RegistroFormScreen(
+                registroId = entry.arguments?.getInt("id") ?: 0,
+                onDone = { navController.popBackStack() }
+            )
         }
         composable(Routes.PERSONAL) {
             PersonalListScreen(
