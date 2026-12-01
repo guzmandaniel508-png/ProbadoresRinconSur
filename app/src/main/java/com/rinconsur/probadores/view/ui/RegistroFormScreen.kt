@@ -89,8 +89,20 @@ fun RegistroFormScreen(
                 imeAction = ImeAction.Done
             )
 
-            Button(onClick = viewModel::guardar, modifier = Modifier.fillMaxWidth()) {
-                Text(if (ui.esEdicion) "Guardar cambios" else "Crear registro")
+            ui.errorServidor?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+            Button(
+                onClick = viewModel::guardar,
+                enabled = !ui.guardando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    when {
+                        ui.guardando -> "Guardando en el servidor..."
+                        ui.esEdicion -> "Guardar cambios"
+                        else -> "Crear registro"
+                    }
+                )
             }
             OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
         }

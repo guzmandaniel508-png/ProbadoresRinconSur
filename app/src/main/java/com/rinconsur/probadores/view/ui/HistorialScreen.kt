@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -25,10 +26,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +55,23 @@ fun HistorialScreen(
     viewModel: HistorialViewModel = viewModel()
 ) {
     val registros by viewModel.registros.collectAsStateWithLifecycle()
+    val cargando by viewModel.cargando.collectAsStateWithLifecycle()
+    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val promedioSeg = if (registros.isEmpty()) 0L else registros.sumOf { it.registro.duracionSeg } / registros.size
     var aEliminar by remember { mutableStateOf<RegistroUso?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(mensaje) {
+        mensaje?.let {
+            snackbar.showSnackbar(it)
+            viewModel.limpiarMensaje()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
@@ -62,12 +79,16 @@ fun HistorialScreen(
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(36.dp))
                     Spacer(Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("${registros.size} usos registrados", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Duración promedio: ${Formato.duracion(promedioSeg)}",
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                    // GET al microservicio
+                    IconButton(onClick = viewModel::sincronizar, enabled = !cargando) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Sincronizar con el servidor")
                     }
                 }
             }
@@ -120,13 +141,18 @@ fun HistorialScreen(
             onClick = onAdd,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) { Icon(Icons.Default.Add, contentDescription = "Agregar registro") }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+        )
     }
 
     aEliminar?.let { r ->
         AlertDialog(
             onDismissRequest = { aEliminar = null },
             title = { Text("Eliminar registro") },
-            text = { Text("¿Eliminar este registro de uso?") },
+            text = { Text("¿Eliminar este registro de uso? También se borrará del servidor.") },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.eliminar(r)

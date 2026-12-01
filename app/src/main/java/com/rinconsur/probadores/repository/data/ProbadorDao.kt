@@ -14,6 +14,9 @@ interface ProbadorDao {
     @Query("SELECT * FROM probadores ORDER BY codigo ASC")
     fun getAll(): Flow<List<Probador>>
 
+    @Query("SELECT id FROM probadores")
+    suspend fun getIds(): List<Int>
+
     @Query("SELECT * FROM probadores WHERE id = :id")
     suspend fun getById(id: Int): Probador?
 

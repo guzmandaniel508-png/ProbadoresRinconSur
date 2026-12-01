@@ -7,6 +7,8 @@ import androidx.room.withTransaction
 import com.rinconsur.probadores.recursos.NotificacionHelper
 import com.rinconsur.probadores.recursos.VibracionHelper
 import com.rinconsur.probadores.repository.data.AppDatabase
+import com.rinconsur.probadores.repository.data.RegistroUsoRepository
+import com.rinconsur.probadores.repository.retrofit.RetrofitClient
 import com.rinconsur.probadores.repository.models.Configuracion
 import com.rinconsur.probadores.repository.models.EstadoProbador
 import com.rinconsur.probadores.repository.models.Probador
@@ -66,6 +68,7 @@ class ProbadorViewModel(application: Application) : AndroidViewModel(application
     private val probadorDao = db.probadorDao()
     private val registroDao = db.registroUsoDao()
     private val configDao = db.configuracionDao()
+    private val registroRepo = RegistroUsoRepository(db, RetrofitClient.instance)
     private val appContext = application.applicationContext
 
     // ---- Reloj: emite la hora actual cada segundo (lo observan los cronómetros) ----

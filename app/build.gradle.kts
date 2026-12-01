@@ -20,8 +20,21 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+
+
+    // Firma digital del APK. El .jks está en app/probadores-release.jks
+    signingConfigs {
+        create("release") {
+            storeFile = file("probadores-firma.jks")
+            storePassword = "probadores123"
+            keyAlias = "probadores"
+            keyPassword = "probadores123"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -82,8 +95,14 @@ dependencies {
     // Coil (mostrar fotos tomadas)
     implementation(libs.coil.compose)
 
+    // Retrofit + Gson + OkHttp (consumo del microservicio REST)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging)
+
     // Tests
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver) // servidor falso para probar Retrofit
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

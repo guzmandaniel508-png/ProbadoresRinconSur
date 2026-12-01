@@ -3,6 +3,7 @@ package com.rinconsur.probadores.repository.data
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.rinconsur.probadores.repository.models.RegistroConProbador
@@ -19,6 +20,16 @@ interface RegistroUsoDao {
 
     @Update
     suspend fun update(registro: RegistroUso)
+
+    /** Inserta o reemplaza (según el id): guarda en Room lo que devolvió el microservicio. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(registro: RegistroUso)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(registros: List<RegistroUso>)
+
+    @Query("DELETE FROM registros_uso")
+    suspend fun deleteAll()
 
     @Delete
     suspend fun delete(registro: RegistroUso)

@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rinconsur.probadores.repository.data.AppDatabase
+import com.rinconsur.probadores.repository.data.RegistroUsoRepository
+import com.rinconsur.probadores.repository.data.mensajeDeError
 import com.rinconsur.probadores.repository.models.Probador
 import com.rinconsur.probadores.repository.models.RegistroUso
-import kotlinx.coroutines.Dispatchers
+import com.rinconsur.probadores.repository.retrofit.RetrofitClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class RegistroFormUi(
     val id: Int = 0,
@@ -24,16 +25,18 @@ data class RegistroFormUi(
     val probadorError: String? = null,
     val prendasError: String? = null,
     val duracionError: String? = null,
+    val guardando: Boolean = false,
+    val errorServidor: String? = null,
     val terminado: Boolean = false
 ) {
     val esEdicion: Boolean get() = id > 0
 }
 
-/** Formulario para crear / editar un registro del historial de uso (CRUD de RegistroUso). */
+/** Formulario para crear / editar un registro de uso: valida y luego llama al microservicio (POST / PUT). */
 class RegistroFormViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val dao = db.registroUsoDao()
+    private val repo = RegistroUsoRepository(db, RetrofitClient.instance)
 
     val probadores: StateFlow<List<Probador>> = db.probadorDao().getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -49,7 +52,7 @@ class RegistroFormViewModel(application: Application) : AndroidViewModel(applica
         cargado = true
         if (id <= 0) return
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { dao.getById(id) } ?: return@launch
+            val r = repo.obtenerLocal(id) ?: return@launch
             original = r
             _ui.update {
                 it.copy(
@@ -78,6 +81,7 @@ class RegistroFormViewModel(application: Application) : AndroidViewModel(applica
 
     fun guardar() {
         val s = _ui.value
+        if (s.guardando) return
         val probError = Validaciones.validarSeleccion(s.probadorId, "Seleccione un probador")
         val prendasError = Validaciones.validarPrendas(s.prendas)
         val duracionError = Validaciones.validarDuracionMin(s.duracionMin)
@@ -88,10 +92,12 @@ class RegistroFormViewModel(application: Application) : AndroidViewModel(applica
             return
         }
         val duracionSeg = s.duracionMin.trim().toLong() * 60
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
+            _ui.update { it.copy(guardando = true, errorServidor = null) }
             val base = original
-            if (base != null) { // UPDATE
-                dao.update(
+            val resultado = if (base != null) {
+                // UPDATE -> PUT /api/registros/{id}
+                repo.actualizar(
                     base.copy(
                         probadorId = s.probadorId!!,
                         prendas = s.prendas.trim().toInt(),
@@ -99,9 +105,10 @@ class RegistroFormViewModel(application: Application) : AndroidViewModel(applica
                         fin = base.inicio + duracionSeg * 1000
                     )
                 )
-            } else { // CREATE
+            } else {
+                // CREATE -> POST /api/registros
                 val fin = System.currentTimeMillis()
-                dao.insert(
+                repo.crear(
                     RegistroUso(
                         probadorId = s.probadorId!!,
                         inicio = fin - duracionSeg * 1000,
@@ -111,9 +118,13 @@ class RegistroFormViewModel(application: Application) : AndroidViewModel(applica
                     )
                 )
             }
-            _ui.update { it.copy(terminado = true) }
+            resultado
+                .onSuccess { _ui.update { it.copy(guardando = false, terminado = true) } }
+                .onFailure { e ->
+                    _ui.update {
+                        it.copy(guardando = false, errorServidor = "No se pudo guardar: ${mensajeDeError(e)}")
+                    }
+                }
         }
     }
 }
-
-
