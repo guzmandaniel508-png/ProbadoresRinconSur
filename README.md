@@ -24,14 +24,29 @@ un tiempo máximo, lleva la fila de clientes en espera y estima la espera.
 
 Al instalar se cargan 8 probadores de ejemplo; **P-02 parte ocupado hace 20 min** para ver de inmediato una alerta.
 
-## Funcionalidades
-- Login contra Room con validación por campo.
-- **Panel de inicio:** contadores animados (libres / ocupados / en alerta / mantención), fila de espera con +/− y espera estimada.
-- **Probadores:** tarjetas por color de estado, cronómetro en vivo con barra hacia el límite, ocupar (con cantidad de prendas), liberar, mantención y filtros.
-- **Alertas:** al superar el tiempo máximo se envía notificación + vibración y la tarjeta pulsa.
-- **Incidencias** (prenda abandonada): formulario con foto de evidencia tomada con la cámara; marcar resuelta, editar, eliminar.
-- **Historial de uso** con duración promedio (alimenta la espera estimada).
-- **Personal** (CRUD con foto de perfil) y **Configuración** del tiempo máximo: solo Jefe de sección.
+## Endpoints utilizados
+Microservicio propio (Spring Boot + MySQL, carpeta/repo `backend-probadores`), base `http://10.0.2.2:8080/` en emulador:
+
+| Método | Endpoint | Uso en la app |
+|---|---|---|
+| GET | `/api/registros` | Sincronizar la lista del historial |
+| GET | `/api/registros/{id}` | Disponible en `RegistroUsoApiService` |
+| POST | `/api/registros` | Al liberar un probador y al crear un registro desde el formulario |
+| PUT | `/api/registros/{id}` | Editar un registro |
+| DELETE | `/api/registros/{id}` | Eliminar un registro |
+
+Código Retrofit: `repository/retrofit/RegistroUsoApiService.kt`, `repository/retrofit/RetrofitClient.kt` y
+`repository/data/RegistroUsoRepository.kt`. API externa: _(completar si el equipo incorpora una)_.
+
+## Pasos para ejecutar (app + backend)
+1. Levantar MySQL y el backend (ver README del backend). Probar <http://localhost:8080/api/registros>.
+2. Abrir esta carpeta en Android Studio, esperar el Gradle Sync y ejecutar en un emulador (usa `10.0.2.2`).
+   En un celular físico cambiar `BASE_URL` en `RetrofitClient.kt` por la IP del PC.
+3. Pruebas unitarias: `./gradlew test` (o clic derecho sobre `app/src/test` → *Run Tests*).
+4. APK firmado: `./gradlew assembleRelease` (sale en `app/build/outputs/apk/release/`) o *Build → Generate Signed App Bundle / APK*.
+
+## Captura del APK firmado y .jks
+![img_1.png](img_1.png)
 
 ## Requisitos de la rúbrica → dónde están
 | Indicador | Implementación |
